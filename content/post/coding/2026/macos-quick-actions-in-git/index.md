@@ -25,7 +25,7 @@ cd macos-utilities
 
 | Right-click | Action |
 |---|---|
-| images | Convert to WebP, Convert to WebP (800px wide), Strip Metadata |
+| images | Convert to WebP, Convert to WebP (800px wide), Round Corners, Strip Metadata |
 | videos | Convert to GIF |
 | PDFs | Shrink PDF |
 | files | Copy Contents, Copy SHA-256 |
@@ -132,6 +132,7 @@ brew "webp"        # cwebp: Convert to WebP, Convert to WebP (800px wide)
 brew "exiftool"    # Strip Metadata
 brew "ffmpeg"      # Convert to GIF
 brew "ghostscript" # Shrink PDF
+brew "imagemagick" # Round Corners
 ```
 
 `install-deps.sh` checks that Homebrew is installed and runs `brew bundle --file Brewfile`. Everything else uses tools macOS ships: `sips`, `pbcopy`, `shasum`, `zip`, `xattr`.
@@ -218,7 +219,7 @@ run "Clean Zip" "$tmp/work/My Folder"
 [[ -f "$tmp/work/My Folder 2.zip" ]] || fail "second Clean Zip did not create 'My Folder 2.zip'"
 ```
 
-It covers the space in the name, the Finder junk, not overwriting, `Archive.zip` for several items and the timestamp format. The actions that call `sips`, `exiftool`, `ffmpeg` or `gs` get shellcheck only. Those you try on a Mac.
+It covers the space in the name, the Finder junk, not overwriting, `Archive.zip` for several items and the timestamp format. The actions that call `sips`, `exiftool`, `ffmpeg`, `gs` or `magick` get shellcheck only. Those you try on a Mac.
 
 ## How to add an action
 

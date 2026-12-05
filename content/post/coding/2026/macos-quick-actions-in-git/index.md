@@ -6,17 +6,17 @@ draft: true
 layout: "post"
 tags: ["macos", "automator", "quick-actions", "homebrew", "shellcheck", "webp"]
 categories: ["coding"]
-description: "A Finder Quick Action is just a folder of plists, so it can live in a Git repo with a Brewfile, an install script and shellcheck in CI, like any other code."
+description: "A Finder Quick Action is just a folder of plists, so it can live in a Git repo with a Brewfile, an install script and shellcheck in CI, like any other code. Built-in services can be switched on from the same script."
 author: "Paul"
 ---
 
-A Finder Quick Action is a folder with two XML files in it. That means it can live in a Git repo, get reviewed in a diff, be checked by shellcheck in CI, and be installed on a new Mac with two commands. I've started collecting mine in [prule/macos-utilities](https://github.com/prule/macos-utilities). The first one converts images to WebP from the right-click menu.
+A Finder Quick Action is a folder with two XML files in it. That means it can live in a Git repo, get reviewed in a diff, be checked by shellcheck in CI, and be installed on a new Mac with two commands. I've started collecting mine in [prule/macos-utilities](https://github.com/prule/macos-utilities). So far it converts images to WebP from the right-click menu, and turns on the built-in "New Terminal at Folder" item that macOS ships switched off.
 
 ```bash
 git clone https://github.com/prule/macos-utilities.git
 cd macos-utilities
 ./install-deps.sh   # brew bundle
-./install.sh        # copy the workflows into ~/Library/Services
+./install.sh        # copy the workflows, turn on built-in services
 ```
 
 ## What a Quick Action is on disk
@@ -97,6 +97,37 @@ It removes the old copy first so a renamed or deleted file inside the bundle doe
 
 {{< notice type="warning" >}}
 Downloading the repo as a zip from GitHub puts the quarantine flag on every file, and macOS may refuse to run the workflows. `git clone` doesn't set it. If you did use the zip: `xattr -dr com.apple.quarantine ~/Library/Services/*.workflow`.
+{{< /notice >}}
+
+## Built-in services: switch on, don't rebuild
+
+My next idea was a Quick Action to open a terminal in a folder. macOS already has one. Terminal ships **New Terminal at Folder** and **New Terminal Tab at Folder**, both off by default, buried in **System Settings → Keyboard → Keyboard Shortcuts → Services**.
+
+That checkbox is a preference, and preferences can be scripted. Each service's state lives in `NSServicesStatus` in `~/Library/Preferences/pbs.plist`:
+
+```bash
+on='{ enabled_context_menu = 1; enabled_services_menu = 1; presentation_modes = { ContextMenu = 1; ServicesMenu = 1; }; }'
+
+services=(
+  "com.apple.Terminal - New Terminal at Folder - newTerminalAtFolder"
+  "com.apple.Terminal - New Terminal Tab at Folder - newTerminalTabAtFolder"
+)
+
+for svc in "${services[@]}"; do
+  defaults write pbs NSServicesStatus -dict-add "\"$svc\"" "$on"
+done
+
+/System/Library/CoreServices/pbs -flush
+```
+
+- **`-dict-add`** changes only these entries, so services you've already set keep their settings.
+- **`ContextMenu = 1`** puts the item at the top level of the right-click menu, not under **Services**.
+- **`pbs -flush`** makes the services system reread its settings. If Finder still doesn't show the items, `killall Finder`.
+
+`install.sh` calls this script after copying the workflows, so a new Mac gets both from one command.
+
+{{< notice type="note" >}}
+`pbs.plist` isn't documented, and the entry names are whatever macOS chose. To add another service, tick it once by hand, run `defaults read pbs NSServicesStatus`, and copy its name into the list.
 {{< /notice >}}
 
 ## Checks: shellcheck the script inside the plist

@@ -19,6 +19,8 @@ cd macos-utilities
 ./install.sh        # copy the workflows, turn on built-in services
 ```
 
+![Finder's right-click menu on two PNG screenshots, with Quick Actions → Convert to WebP highlighted](convert-to-webp.webp)
+
 ## What's in it
 
 | Right-click | Action |

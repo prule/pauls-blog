@@ -1,7 +1,7 @@
 ---
 title: "ScriptRunner: Your Scripts in the macOS Menu Bar"
-date: 2026-12-05T19:40:00+11:00
-publishDate: 2026-12-05
+date: 2026-12-13T19:40:00+11:00
+publishDate: 2026-12-13
 draft: true
 layout: "post"
 tags: ["macos", "swift", "swiftui", "menu-bar", "shell", "yaml"]

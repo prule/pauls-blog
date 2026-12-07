@@ -2,7 +2,7 @@
 title: "Zero-Downtime Database Migrations"
 date: 2026-12-07T11:00:00+11:00
 publishDate: 2026-12-07
-draft: true
+draft: false
 layout: "post"
 tags: ["databases", "migrations", "deployment", "architecture"]
 categories: ["code"]

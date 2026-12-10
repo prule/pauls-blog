@@ -1,7 +1,7 @@
 ---
 title: "How release-please Works"
-date: 2026-12-10T18:11:25+11:00
-publishDate: 2026-12-10
+date: 2026-12-19T19:00:00+11:00
+publishDate: 2026-12-19
 draft: true
 layout: "post"
 tags: ["release-please", "github actions", "conventional commits", "semver", "beacon"]

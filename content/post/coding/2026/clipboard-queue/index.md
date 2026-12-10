@@ -1,8 +1,8 @@
 ---
 title: "Clipboard Queue: Stop Typing in Your Demos"
-date: 2026-12-16T19:00:00+11:00
-publishDate: 2026-12-16
-draft: true
+date: 2026-12-10T20:56:00+11:00
+publishDate: 2026-12-10
+draft: false
 layout: "post"
 tags: ["macos", "swift", "swiftui", "tooling", "demos", "screen-recording"]
 categories: ["coding"]

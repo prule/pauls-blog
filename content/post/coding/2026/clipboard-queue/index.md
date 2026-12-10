@@ -16,7 +16,7 @@ Don't type in demos. Prepare the commands beforehand, then paste them one at a t
 https://github.com/prule/clipboard-queue — native SwiftUI, macOS 14+, no dependencies. Build it with one script, no Xcode project needed.
 {{< /notice >}}
 
-![Clipboard Queue main window](main-window.webp "A three-item list with item 3 on the clipboard and the Next item, Back, Skip and Reset controls")
+![Clipboard Queue main window](main-window.webp "The eight-command Git demo list, with the first command on the clipboard and the next one shown below it")
 
 ## Why
 
@@ -72,4 +72,4 @@ cd clipboard-queue/ClipboardQueue
 open "build/Clipboard Queue.app"
 ```
 
-You need macOS 14 or later and the Command Line Tools (`xcode-select --install`). The first launch creates a short sample list so you can try it straight away. Note that it puts that list's first item on your clipboard as soon as it starts.
+You need macOS 14 or later and the Command Line Tools (`xcode-select --install`). The first launch creates the Git demo list from the screenshot, so you can try it straight away. Note that it puts that list's first item on your clipboard as soon as it starts.

@@ -38,7 +38,9 @@ release-please never asks what changed. It reads the commit subjects on `main` s
 | `feat!: drop the v1 config format` | major: 1.2.0 → 2.0.0 | ⚠ BREAKING CHANGES |
 | `docs:`, `chore:`, `test:`, `refactor:` | none | hidden |
 
-The highest bump wins. Ten `fix:` commits and one `feat:` give a minor.
+The highest bump wins. Ten `fix:` commits and one `feat:` give a minor. The table is the default for most release
+types; the Java and Python strategies treat `docs:` as releasable too, and `changelog-sections` changes which types
+show up.
 
 Commits that don't bump anything don't open a release PR on their own. Beacon showed both cases on the same day:
 
@@ -48,7 +50,8 @@ a615987 docs: archive the add-refresh-intervals OpenSpec change (#22)           
 ```
 
 {{< notice type="warning" >}}
-With squash merges, **the PR title is the commit message.** A PR titled "Refresh intervals" lands on `main` as a
+The docs "highly recommend" squash merges, and with a squash merge GitHub uses **the PR title as the commit
+message.** A PR titled "Refresh intervals" lands on `main` as a
 non-conventional commit, and release-please skips it, so there's no release and no changelog line. Lint PR titles,
 not just commits.
 {{< /notice >}}
@@ -67,8 +70,9 @@ Beacon's 1.3.0 PR changed four files:
  Resources/Info.plist            <string>1.2.0</string> → <string>1.3.0</string>
 ```
 
-It isn't a one-off. Push another `fix:` and the same PR is force-updated: new changelog line, same version (a
-minor already covers it). Push a `feat!:` and it becomes 2.0.0. The open PR is always "what ships if you merge now".
+It isn't a one-off. Push another `fix:` and the same PR is updated: new changelog line, same version (a minor
+already covers it). By default it's only rewritten when the release notes change, so a `chore:` push leaves it
+alone; `always-update: true` changes that. Push a `feat!:` and it becomes 2.0.0. The open PR is always "what ships if you merge now".
 That makes cutting a release a decision about *when*, not *what*.
 
 ### Two files drive it
@@ -103,7 +107,8 @@ That makes cutting a release a decision about *when*, not *what*.
 
 - **The manifest** is the last released version, per package. The keys are paths, so one repo can release several
   packages independently: a monorepo is just more entries.
-- **`bootstrap-sha`** stops the first run from walking the whole history. Commits before it are ignored.
+- **`bootstrap-sha`** stops the first run from walking the whole history. Commits before it are ignored. Once
+  the first release PR is merged, the last release tag takes over and `bootstrap-sha` is ignored.
 
 ### The workflow is one step
 
@@ -126,7 +131,9 @@ jobs:
           manifest-file: .release-please-manifest.json
 ```
 
-No checkout and no build. It works entirely through the GitHub API.
+No checkout and no build. release-please doesn't use the `git` CLI; it reads commits and writes the branch, PR,
+tag and release through the GitHub API. The action's README also lists `issues: write`. Beacon's workflow runs
+without it, and the action still created both `autorelease:` labels on its first run.
 
 ---
 
@@ -168,16 +175,17 @@ The tag also marks where the next scan starts.
 {{< notice type="warning" >}}
 **The default token doesn't trigger other workflows.** Anything the action creates with `GITHUB_TOKEN` (the release
 PR, the tag, the release) won't start workflows listening for `pull_request`, `push: tags` or `release`. That's why
-Beacon's release PR said "no checks reported". To build artifacts on release, either give the action a PAT or a
-GitHub App token, or add the build as a later step in the same job, gated on the action's `release_created` output.
+Beacon's release PR said "no checks reported". To build artifacts on release, either give the action a personal
+access token (what its README recommends) or add the build as a later step in the same job, gated on the action's
+`release_created` output (`releases_created` for "any package", `<path>--release_created` in a monorepo).
 {{< /notice >}}
 
 - **Never edit the version by hand.** The manifest is the source of truth. Bump `Info.plist` yourself and the next
   release PR overwrites it, or worse, the two drift apart.
-- **Editing the release PR is pointless.** It's force-pushed on the next commit to `main`. To change the notes, change
-  the commits, or put a `Release-As: 2.0.0` footer in a commit to force a version.
-- **Pre-1.0 is different.** By default a breaking change at `0.x` still goes to `1.0.0`. Set
-  `bump-minor-pre-major` to keep breaking changes on minor bumps until you're ready.
+- **Editing the release PR is pointless.** It's rewritten the next time the release notes change. To change the
+  notes, change the commits; to force a version, put `Release-As: 2.0.0` in the body of a commit on `main`.
+- **Pre-1.0 is different.** `bump-minor-pre-major` defaults to false, so a breaking change at `0.x` takes you to
+  `1.0.0`. Set it to true to keep breaking changes on minor bumps until you're ready.
 - **No release PR? Check the commit types.** Nothing since the last tag was a `feat`, `fix` or breaking change.
 
 ---

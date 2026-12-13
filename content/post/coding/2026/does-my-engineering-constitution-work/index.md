@@ -6,13 +6,13 @@ draft: true
 layout: "post"
 tags: ["claude code", "evals", "agents", "constitution", "claude.md", "math-api"]
 categories: ["code"]
-description: "27 headless agent runs show a 950-word CLAUDE.md reproducing every measurable effect of a 22,000-word engineering constitution, and that phrasing, not length, decides whether an agent follows a rule."
+description: "27 headless agent runs show a 973-word CLAUDE.md reproducing every measurable effect of a 22,000-word engineering constitution, and that phrasing, not length, decides whether an agent follows a rule."
 author: "Paul"
 ---
 
 # Does My Engineering Constitution Work? I Ran Evals to Find Out
 
-**Short answer: partly, and it can be 95% shorter.** My [engineering constitution](https://github.com/prule/principles) is 69 Markdown files, about 22,000 words. In 27 headless Claude Code runs, everything it measurably changed was reproduced by a 950-word `CLAUDE.md`, at about half the extra cost.
+**Short answer: partly, and it can be 95% shorter.** My [engineering constitution](https://github.com/prule/principles) is 69 Markdown files, about 22,000 words. In 27 headless Claude Code runs, everything it measurably changed was reproduced by a 973-word `CLAUDE.md`, at about half the extra cost.
 
 The finding that matters more than the size: **length didn't decide whether the agent followed a rule; phrasing did.** "SonarQube, Renovate, as roles in any stack" was read in every run and acted on in none. "A root `sonar-project.properties`… `renovate.json` (`config:recommended`)" was followed every time.
 
@@ -28,7 +28,7 @@ Greenfield task (scaffold the service plus add/subtract/multiply), three runs pe
 
 | | None | One-liners | **Sharper one-liners** | Index only | Full |
 |---|---|---|---|---|---|
-| Words | 0 | 830 | **950** | 3,425 | ~22,000 |
+| Words | 0 | 853 | **973** | 3,425 | ~22,000 |
 | Cost vs none | — | +12% | **+38%** | +24% | +80% |
 | Hidden suite | 100% | 100% | 100% | 100% | 100% |
 | `./run` with standard tasks | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
@@ -83,14 +83,48 @@ That's 120 extra words. All seven missing items came back, 3 of 3 runs each. The
 Write the always-loaded layer as instructions that name an artefact: a filename, a command, a path. Keep long-form pages as the source those lines are written from, and as the human reference.
 {{< /notice >}}
 
-## What I'm changing in the constitution
+## What the constitution should look like
 
-- **Rewrite the index rows as instructions, not summaries.** If a row can't name a file or a command, it's probably a principle, and principles that the model already follows can go.
-- **Drop what the model does anyway.** ArchUnit, a formatter, CI, a framework-free domain and Conventional Commits appeared with no constitution at all. Partly that's the backlog asking for them, partly the model's defaults. Either way, those words cost tokens and buy nothing here.
-- **Stop paying to read pages.** In full-constitution runs the agent read 21–24 of 69 files on every greenfield task. That reading is roughly half of the +80%: the 950-word version built the same repo for +38%.
-- **Accept that brownfield work is the codebase's job.** On existing code, the code is the standard.
+The constitution's job is to give the agent what it can't guess. That takes a short, concrete rules file, not a library of pages for the agent to read. Three layers:
 
-Two things the constitution did well, and worth keeping. When its Kotlin default clashed with the PRD's Java 25, every full-constitution run chose Java *and wrote an ADR saying why*, as the "deviate with a recorded reason" rule asks. And every version that had any constitution wrote 15–28% less main code than the version without. That trim survives in one-liners, so it doesn't need the pages.
+**Layer 1: a rules file of about 1,000 words, always loaded.** Every line is an instruction with something checkable in it: a file, a command, a path, a number. Group it by *when it applies*, not by tier, so the agent can tell which lines bind it right now:
+
+```markdown
+## Every repo
+- `./run` with setup, dev, build, test, verify; CI and the pre-push hook call `./run verify`.
+- `renovate.json` (`config:recommended`, exact pins). No version ranges anywhere.
+- Root `sonar-project.properties` naming sources, tests and the coverage report.
+- `.editorconfig`; one pinned formatter, run by `.githooks/pre-commit`, checked in CI.
+- Deviating from any rule here: write `docs/adr/NNNN-<decision>.md` first.
+
+## New JVM service
+- Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`. Lint: detekt (Kotlin) or Error Prone (Java), errors not warnings.
+- JUnit 5 + JaCoCo XML. ArchUnit test that the domain imports no framework.
+
+## Every change
+- One purpose per change; report other problems, don't fix them.
+- Done = `./run verify` output shown.
+```
+
+**Layer 2: a project template instead of prose, for the setup.** What the constitution reliably did was scaffolding, and the agent re-derived it on every greenfield run, at +38% even in the cheap version. A repo template produces the same files every time, for nothing. I expect this change to pay off most, but it's untested: it's the next arm.
+
+**Layer 3: the pages, for people and as the source of layer 1.** Keep the rationale, the "when not to use", the smells and the examples, but stop telling the agent to read the index at the start of every task. In full-constitution runs it read 21–24 of 69 files per greenfield task. That reading is roughly half of the +80%: the 973-word version built the same repo for +38%.
+
+### What to cut or move
+
+- **Principles the model already applies**: SOLID, DRY, SRP, composition, separation of concerns. No measurable effect. Keep at most a line of KISS/YAGNI. Every version with any constitution wrote 15–28% less main code than none, but I can't tell which line did it.
+- **Rules this backlog already asked for**: ArchUnit, a formatter, CI, a framework-free domain and Conventional Commits appeared with no constitution at all. Partly the backlog, partly the model's defaults. Here those words bought nothing.
+- **Other stacks in the always-loaded layer.** Electron, SwiftUI, Supabase and PWA rows cost tokens on every task in a Java service. Load them per stack.
+- **Rows that summarise a page.** Rewrite them as instructions or drop them.
+- **Brownfield guidance.** On existing code the code is the standard.
+
+Worth keeping: when the constitution's Kotlin default clashed with the PRD's Java 25, every full-constitution run chose Java *and wrote an ADR saying why*, as the "deviate with a recorded reason" rule asks. That rule fits in one line.
+
+### What this doesn't tell me yet
+
+- **Patterns and design guidance on hard problems.** The tasks were too easy for correctness or design to differ. Hexagonal, explicit errors and "when not to use DDD" might matter on a gnarlier task.
+- **Other stacks and models.** All Java, all Opus 5.5. Rows sharpened for Java may not fit the React parts.
+- **Maintenance.** A 1,000-word rules file should be easier to keep current than 69 pages. I didn't measure it.
 
 ## How the experiment worked
 

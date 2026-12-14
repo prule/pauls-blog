@@ -6,23 +6,26 @@ draft: true
 layout: "post"
 tags: ["claude code", "evals", "agents", "constitution", "claude.md", "math-api"]
 categories: ["code"]
-description: "27 headless agent runs show a 973-word CLAUDE.md reproducing every measurable effect of a 22,000-word engineering constitution, and that phrasing, not length, decides whether an agent follows a rule."
+description: "42 headless agent runs on two stacks show a 1,000-word rules file doing everything a 22,000-word engineering constitution did, for less, and that phrasing, not length, decides whether an agent follows a rule."
 author: "Paul"
 ---
 
 # Does My Engineering Constitution Work? I Ran Evals to Find Out
 
-**Short answer: partly, and it can be 95% shorter.** My [engineering constitution](https://github.com/prule/principles) is 69 Markdown files, about 22,000 words. In 27 headless Claude Code runs, everything it measurably changed was reproduced by a 973-word `CLAUDE.md`, at about half the extra cost.
+**Short answer: yes, but in a different shape.** My [engineering constitution](https://github.com/prule/principles) is 69 Markdown files, about 22,000 words. Over 42 headless Claude Code runs, on a Java service and a React PWA, a rules file of about 1,000 words did everything the full constitution measurably did. It cost 15–16% less, and it got two things followed that the full version never did.
 
-The finding that matters more than the size: **length didn't decide whether the agent followed a rule; phrasing did.** "SonarQube, Renovate, as roles in any stack" was read in every run and acted on in none. "A root `sonar-project.properties`… `renovate.json` (`config:recommended`)" was followed every time.
+The finding behind that: **length didn't decide whether the agent followed a rule; phrasing did.** "SonarQube, Renovate, as roles in any stack" was read in every run and acted on in none. "A root `sonar-project.properties`… `renovate.json` (`config:recommended`)" was followed every time. And a rule that existed only on a page the agent had open ("Expose the deployed version at `/actuator/info`") was followed in 0 of 3 runs, but in 5 of 6 as one line in `CLAUDE.md`.
 
-Three more results:
+The other results:
 
-- **Correctness didn't move.** Every run, with or without the constitution, passed 100% of a hidden acceptance suite.
+- **Correctness didn't move.** All 42 runs, with or without the constitution, passed 100% of a hidden acceptance suite.
 - **On existing code, nothing moved.** The codebase sets the conventions, and the constitution only adds cost.
-- **On a new project, it changes the repo, not the code.** `./run`, git hooks, Renovate, Sonar config, ADRs, Error Prone: present with it, absent without it.
+- **On a new project, it changes the repo.** `./run`, git hooks, Renovate, Sonar config, ADRs and a linter appear with it and not without it.
+- **On a new web app, it changes what gets built.** Without it the agent wrote one page of plain JavaScript. With it, my house stack: React, Vite, Vitest, Playwright. Same 15/15, at 2.4–2.8× the cost.
 
-## The results
+Jump to [what the constitution should and shouldn't look like](#what-the-constitution-should-look-like).
+
+## Rounds 1–3: how much text, in what form
 
 Greenfield task (scaffold the service plus add/subtract/multiply), three runs per version:
 
@@ -34,7 +37,7 @@ Greenfield task (scaffold the service plus add/subtract/multiply), three runs pe
 | `./run` with standard tasks | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
 | ADR | 0/3 | 2/3 | 3/3 | 3/3 | 3/3 |
 | Renovate, Sonar, Error Prone, git hooks, `.editorconfig`, version catalog, CLAUDE.md update | 0/3 | 0/3 | **3/3** | 0/3 | 3/3 |
-| ArchUnit, Spotless, CI | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| ArchUnit, Spotless, CI (the PRD asks for these) | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
 | Main lines of code | 291 | 234 | 247 | 209 | 235 |
 
 The versions:
@@ -83,48 +86,107 @@ That's 120 extra words. All seven missing items came back, 3 of 3 runs each. The
 Write the always-loaded layer as instructions that name an artefact: a filename, a command, a path. Keep long-form pages as the source those lines are written from, and as the human reference.
 {{< /notice >}}
 
-## What the constitution should look like
+## Round 4: a rules file, a template, a second stack
 
-The constitution's job is to give the agent what it can't guess. That takes a short, concrete rules file, not a library of pages for the agent to read. Three layers:
-
-**Layer 1: a rules file of about 1,000 words, always loaded.** Every line is an instruction with something checkable in it: a file, a command, a path, a number. Group it by *when it applies*, not by tier, so the agent can tell which lines bind it right now:
+Rounds 1–3 suggested the answer was a short file of concrete instructions. So I wrote one properly. I took the "Rules for agents" sections from 61 pages (7,859 words), kept the lines that name something checkable, and shrank the general principles (SOLID, DRY and the like) to a few lines. Then I grouped the lines by *when they apply*: every change, every repo, writing code, tests, docs, patterns, JVM service, REST API, web app. The core is 996 words, plus 224 for JVM or 164 for web.
 
 ```markdown
 ## Every repo
-- `./run` with setup, dev, build, test, verify; CI and the pre-push hook call `./run verify`.
-- `renovate.json` (`config:recommended`, exact pins). No version ranges anywhere.
-- Root `sonar-project.properties` naming sources, tests and the coverage report.
-- `.editorconfig`; one pinned formatter, run by `.githooks/pre-commit`, checked in CI.
-- Deviating from any rule here: write `docs/adr/NNNN-<decision>.md` first.
+- `./run` at the root, Bash with `set -euo pipefail`, shellcheck-clean, with exactly
+  these tasks: `setup`, `dev`, `build`, `test`, `verify`. …
+- A linter with correctness rules only, each an error or off: Kotlin detekt,
+  Java Error Prone, TypeScript oxlint. Never silence a finding without a reason on the same line.
+- A root `sonar-project.properties` naming sources, tests and the coverage report.
+- `renovate.json` with `config:recommended`, exact pins and Action digests pinned.
 
-## New JVM service
-- Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`. Lint: detekt (Kotlin) or Error Prone (Java), errors not warnings.
-- JUnit 5 + JaCoCo XML. ArchUnit test that the domain imports no framework.
-
-## Every change
-- One purpose per change; report other problems, don't fix them.
-- Done = `./run verify` output shown.
+## Patterns: only when the problem has this shape
+- Rules are complex and contested: DDD with small aggregates, one per transaction,
+  referenced by ID. Not for CRUD.
+- You integrate something you do not control: translate at an anti-corruption layer;
+  its types never enter the domain.
 ```
 
-**Layer 2: a project template instead of prose, for the setup.** What the constitution reliably did was scaffolding, and the agent re-derived it on every greenfield run, at +38% even in the cheap version. A repo template produces the same files every time, for nothing. I expect this change to pay off most, but it's untested: it's the next arm.
+Three new versions, three runs each:
 
-**Layer 3: the pages, for people and as the source of layer 1.** Keep the rationale, the "when not to use", the smells and the examples, but stop telling the agent to read the index at the start of every task. In full-constitution runs it read 21–24 of 69 files per greenfield task. That reading is roughly half of the +80%: the 973-word version built the same repo for +38%.
+- **Rules**: the rules file in `CLAUDE.md`, nothing vendored.
+- **Template + rules**: the repo starts from a template that already has `./run`, hooks, Spotless, Error Prone, JaCoCo, Renovate, Sonar config and CI. `CLAUDE.md` holds the rules file minus its setup section.
+- **Rules on a React PWA**: a new task, "split a restaurant bill to the cent, offline", scored by a 15-check Playwright suite.
 
-### What to cut or move
+### Java service (same task as before)
 
-- **Principles the model already applies**: SOLID, DRY, SRP, composition, separation of concerns. No measurable effect. Keep at most a line of KISS/YAGNI. Every version with any constitution wrote 15–28% less main code than none, but I can't tell which line did it.
-- **Rules this backlog already asked for**: ArchUnit, a formatter, CI, a framework-free domain and Conventional Commits appeared with no constitution at all. Partly the backlog, partly the model's defaults. Here those words bought nothing.
-- **Other stacks in the always-loaded layer.** Electron, SwiftUI, Supabase and PWA rows cost tokens on every task in a Java service. Load them per stack.
-- **Rows that summarise a page.** Rewrite them as instructions or drop them.
-- **Brownfield guidance.** On existing code the code is the standard.
+| | None | Sharper one-liners | Full | **Rules** | **Template + rules** |
+|---|---|---|---|---|---|
+| Words | 0 | 973 | ~22,000 | 1,220 | 1,051 + template |
+| Cost vs none | — | +38% | +80% | **+51%** | **+33%** |
+| Hidden suite | 100% | 100% | 100% | 100% | 100% |
+| All seven setup items | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Serves `/actuator/info` | 0/3 | 0/3 | 0/3 | **3/3** | **2/3** |
+| Validates requests with `jakarta.validation` | 0/3 | 0/3 | 1/3 | **3/3** | **3/3** |
 
-Worth keeping: when the constitution's Kotlin default clashed with the PRD's Java 25, every full-constitution run chose Java *and wrote an ADR saying why*, as the "deviate with a recorded reason" rule asks. That rule fits in one line.
+The rules file did everything the full constitution did, at 16% less cost. It also got two rules followed that the full version, with the page saying exactly the same thing in its folder, never got followed. The template saved about $0.19 a run against the rules file, less than I predicted. The rules added work the template couldn't do for them.
+
+One detail from the template runs: I'd put `allowEmptyShould(true)` in the template's architecture test, so the empty skeleton would build. All three agents deleted it and wrote a test proving the gate catches a framework import. Their rules said "never weaken a test or gate", and they read my shortcut as exactly that.
+
+### React PWA (new task)
+
+| | None | Full | **Rules** |
+|---|---|---|---|
+| Cost | $0.82 | $2.29 | **$1.95** |
+| Hidden suite (15 checks) | 100% | 100% | 100% |
+| What it built | One page of plain JS, no dependencies | React, Vite, PWA plugin, Vitest, Playwright | The same |
+| `./run`, Renovate, Sonar, hooks, CI, strict TS, pinned pnpm and Node, ADR | 0/3 | 3/3 | 3/3 |
+| Screenplay-style e2e tests | 0/3 | 1/3 | **3/3** |
+| Main + test lines | 348 | 544 | 698 |
+
+The task had a trap: a $4.10 bill with a 15% tip is exactly 61.5 cents, which should round up to 62. Every common floating-point formula gives 61. No version fell for it: the PRD said "never use binary floating point", and that was enough.
+
+The big difference is *what* got built. With no constitution, the agent built the smallest thing that met the PRD. With either constitution, it built my house stack. Then it wrote an ADR explaining why it left out a router and a component library, because "deviate with a recorded reason" covers the defaults too. For a one-screen calculator, the version with no constitution is arguably the better engineering. For an app that will grow, the house stack is the point. A behaviour suite can't tell those apart.
+
+One rule went the wrong way, and it was my fault. The page says "each task calls the stack's own tool (`pnpm run test`, `./gradlew check`); build logic stays in `package.json`". My rules file shortened that to "each task calls the stack's own tool". All three runs read "the stack's own tool" as `vite` and `vitest`, and put every command in `./run`. The full-constitution runs, which had the example, kept it in `package.json`. Shortening the line dropped the example that carried its meaning.
+
+## What the constitution should look like
+
+The constitution's job is to tell the agent what it can't guess, in a form it acts on. Everything below comes from a result above.
+
+**A short rules file, always loaded.** About 1,000 words for the core, plus a few hundred per stack. That was enough for everything the 22,000 words did, on both stacks.
+
+**Every line names something checkable.** A file, a command, a path, a number: `renovate.json` with `config:recommended`, not "dependency updates". Rows that named an artefact were followed 3/3. Rows that named a category were followed 0/3.
+
+**Grouped by when it applies.** Every change, every repo, new JVM service, new web app, docs. The agent can see which lines bind it right now, and a stack's rules load only for that stack.
+
+**Examples kept where they carry the meaning.** "Each task calls the stack's own tool (`pnpm run test`, `./gradlew check`)" works. Cut the examples, and 3 of 3 runs did the opposite.
+
+**A rule for deviating.** "If you deviate from a rule here, write an ADR first." That one line produced ADRs in every run, for Java over Kotlin and for skipping a router, and made every deviation reviewable.
+
+**Patterns as conditions, not lectures.** One line each, saying *when* it applies: "Rules are complex and contested: DDD… Not for CRUD." The tasks were too simple to test whether this helps, but it costs about 100 words instead of 14 pages.
+
+**A template for what every new repo needs.** Setup is identical every time, so it belongs in files, not prose. A template removes the work and the variance. One caveat: no escape hatches in it, or the agent spends the savings arguing with them.
+
+**Pages, for people.** Keep the rationale, the trade-offs, the smells, the "when not to use". They are the source the rules are written from, and the place a human goes to disagree with one.
+
+## What it should not look like
+
+**Not a library the agent reads.** With "read the index files, then open pages when a decision turns on them", the agent read 21–29 of 69 files per new project. That reading was about half the extra cost, and it still missed the rules that lived only in the pages.
+
+**Not an index of summaries.** "Quality gates: format, lint, types, coverage, SonarQube, Renovate" is a map to a page. The agent read it as a map, and followed none of it.
+
+**Not defaults the model already has.** With no constitution, every run still wrote Conventional Commits, used constructor injection and kept `System.out` out of main code. Nothing in the task asked for those. (Exact arithmetic too, but both PRDs demanded it, so that one doesn't count.) Rules for them bought nothing measurable here. SOLID, DRY and small functions are different: I never measured them, and these tasks were too small for them to matter. Whether they earn their place is still open.
+
+**Not every stack, all the time.** Electron, SwiftUI and Supabase rows cost tokens on every task in a Java service. Load them when the stack is in use.
+
+**Not guidance for existing code.** When there was a codebase, the agent followed it, constitution or not. On the brownfield tasks the constitution added 17–23% to cost and changed nothing measurable.
+
+**Not shortened past the point of meaning.** Compressing a page into a line is the goal; compressing away its example is how the `./run` rule broke.
+
+**Not unchecked.** A rule nobody checks drifts. Each line in the rules file should be something a hook, CI or a review can verify. The eval harness checks 43 of them, and reading its results is how I found my own wording mistake.
 
 ### What this doesn't tell me yet
 
-- **Patterns and design guidance on hard problems.** The tasks were too easy for correctness or design to differ. Hexagonal, explicit errors and "when not to use DDD" might matter on a gnarlier task.
-- **Other stacks and models.** All Java, all Opus 5.5. Rows sharpened for Java may not fit the React parts.
-- **Maintenance.** A 1,000-word rules file should be easier to keep current than 69 pages. I didn't measure it.
+- **The general principles.** No check measured SOLID, DRY, SRP or small functions, and a three-operation calculator barely exercises them. Testing them needs an ablation: the rules file with and without those lines, on a task built to tempt duplication, inheritance and cross-layer shortcuts, scored by duplication and structure metrics plus a blind review.
+- **Hard problems.** Every run passed every check, so correctness never differed. Whether the patterns and design guidance pay off needs a task where agents actually fail.
+- **A template on its own.** The template runs also had the rules, which added work. A "template, no rules" arm would measure the template alone.
+- **Other models, and real projects.** All Opus 5.5, all small and new. Three runs per cell finds big effects, not small ones.
+- **Whether "build the house stack" is right for a tiny app.** It is a choice the constitution makes. The suite can't judge it.
 
 ## How the experiment worked
 
@@ -141,11 +203,11 @@ flowchart LR
 - **Fixtures.** Each task starts from a real commit of an earlier build of the same API, just before the backlog item. Anything that could steer the agent is removed: the project's own STANDARDS.md, old retros, every mention of the earlier experiment. The fixture is a fresh git repo, so the history leaks nothing.
 - **Arms.** The prompt is identical; only `CLAUDE.md` and the vendored files differ.
 - **Runs.** `claude -p` on Opus 5.5, $25 and 90-minute caps, shuffled order, one at a time.
-- **Hidden suite.** 46 black-box HTTP checks written from the PRD, so it works whatever design the agent picks. Validated two ways: the original builds pass 100%, and the build from before item 4 fails 7 of 12 item-4 checks.
-- **Rule checks.** 32 checks, each naming the constitution file it tests.
+- **Hidden suites.** For the Java service, 46 black-box HTTP checks written from the PRD, so they work whatever design the agent picks. Validated two ways: the original builds pass 100%, and the build from before item 4 fails 7 of 12 item-4 checks. For the PWA, 15 Playwright checks, run against the built static site in headless Chromium. Validated with a reference build that passes, and seven broken copies that each fail.
+- **Rule checks.** 43 checks, each naming the constitution file it tests.
 - **Predictions.** Written in the lab notebook *before* each round. Useful for keeping myself honest: I got Renovate and Sonar wrong in round 2, and that's what led to the sharper version.
 
-Total: 27 valid runs, about $32 notional on a Claude subscription, two hours of agent time.
+Total: 42 valid runs, about $56 notional on a Claude subscription, three and a half hours of agent time.
 
 ## What running evals taught me
 
@@ -170,8 +232,12 @@ env -i HOME="$HOME" PATH="$PATH" CLAUDE_CODE_OAUTH_TOKEN="$token" \
 
 **6. Watch for the ceiling.** Every run scored 100% on the hidden suite. That makes "no correctness effect" a weak result: the tasks may simply be too easy to show one.
 
+**7. Test the test with broken copies.** My first floating-point trap for the PWA was $100.10 at 15%. It isn't a trap: 100.1 × 15 is exactly 1501.5 in binary floating point. I only found out because two deliberately broken copies of my reference app, using float maths, passed. A search turned up $4.10 at 15%, which breaks every common float formula.
+
+**8. The scorer can be the thing that's wrong.** Two runs first scored as failed builds with 0% acceptance. They had kept every command in `./run` and left the `package.json` scripts empty, and my scorer only ran the scripts. When a result looks dramatic, look at the run before writing it up.
+
 {{< notice type="warning" >}}
-One model, one small Java service, three runs per cell. The sharper rows were chosen *because* they failed, so that version fits this task. The next test is a second stack (a React PWA) and a harder task where correctness can actually differ.
+One model, two small projects, three runs per cell. The rules file was written after seeing rounds 1–3, so it fits the Java task by construction. The React task was its first unseen test. The next test is a harder task, where correctness can actually differ.
 {{< /notice >}}
 
 ## Earlier experiments didn't answer this

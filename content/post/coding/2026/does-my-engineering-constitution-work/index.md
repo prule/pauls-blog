@@ -6,7 +6,7 @@ draft: true
 layout: "post"
 tags: ["claude code", "evals", "agents", "constitution", "claude.md", "math-api"]
 categories: ["code"]
-description: "42 headless agent runs on two stacks show a 1,000-word rules file doing everything a 22,000-word engineering constitution did, for less, and that phrasing, not length, decides whether an agent follows a rule."
+description: "42 headless agent runs on two stacks show a 1,000-word rules file doing everything a 22,000-word engineering constitution did, for less, and that phrasing and placement, not length, decide whether an agent follows a rule."
 author: "Paul"
 ---
 
@@ -14,7 +14,7 @@ author: "Paul"
 
 **Short answer: yes, but in a different shape.** My [engineering constitution](https://github.com/prule/principles) is 69 Markdown files, about 22,000 words. Over 42 headless Claude Code runs, on a Java service and a React PWA, a rules file of about 1,000 words did everything the full constitution measurably did. It cost 15–16% less, and it got two things followed that the full version never did.
 
-The finding behind that: **length didn't decide whether the agent followed a rule; phrasing did.** "SonarQube, Renovate, as roles in any stack" was read in every run and acted on in none. "A root `sonar-project.properties`… `renovate.json` (`config:recommended`)" was followed every time. And a rule that existed only on a page the agent had open ("Expose the deployed version at `/actuator/info`") was followed in 0 of 3 runs, but in 5 of 6 as one line in `CLAUDE.md`.
+The finding behind that: **length didn't decide whether the agent followed a rule; phrasing and placement did.** "SonarQube, Renovate, as roles in any stack" was read in every run and acted on in none. "A root `sonar-project.properties`… `renovate.json` (`config:recommended`)" was followed every time. And the same sentence, "Expose the deployed version at `/actuator/info`", was followed in 0 of 3 runs when it sat on a page the agent had open, and in 5 of 6 as one line in `CLAUDE.md`.
 
 The other results:
 
@@ -180,7 +180,152 @@ The constitution's job is to tell the agent what it can't guess, in a form it ac
 
 **Not unchecked.** A rule nobody checks drifts. Each line in the rules file should be something a hook, CI or a review can verify. The eval harness checks 43 of them, and reading its results is how I found my own wording mistake.
 
-### What this doesn't tell me yet
+## Example: the constitution for math-api
+
+This is what I'd now put in the math-api repo's `CLAUDE.md`. It takes the rules file's lines that apply to a stateless Java REST service, adds the project facts no general rule can know, and leaves out the rest. 516 words:
+
+````markdown
+# math-api
+
+Stateless REST API for exact decimal arithmetic. Java 25, Spring Boot, Gradle.
+
+Read first: `docs/PRD.md` (scope, API contract), `docs/DOMAIN-MODEL.md`
+(business rules BR-n), `docs/BACKLOG.md` (one item per change).
+
+## Commands
+- `./run setup` once. `./run test` while working: it formats, lints and runs the unit tests.
+- `./run verify` before every commit. It is the done-check, and CI runs the same.
+- `./run` calls `./gradlew <task>`. Build logic lives in `build.gradle.kts`, never in `./run`.
+
+## Every change
+- Deliver one backlog item per change. No extra endpoints, options or "future-proof"
+  parameters. If you think something will be needed, say so in your report.
+- Report problems outside the item with their location. Do not fix them unasked.
+- A behaviour change comes with a test that fails without it. A bug fix starts with the failing test.
+- Commits are Conventional Commits: `type(scope): summary`, imperative, under 72 characters.
+  The body says why. A refactor and a behaviour change go in separate commits.
+- Never weaken a test, a lint rule or a gate to make it pass. Never use `--no-verify`.
+  Fix the cause, or report it.
+- Done means `./run verify` passed and you show its last lines. Report what you did not verify.
+- If you deviate from a rule here, first write `docs/adr/NNNN-<decision>.md`: context with
+  the options you rejected, the decision, and the consequences, bad ones included.
+
+## Code
+- Domain code lives in `com.paulrule.mathapi.domain` and imports only the JDK.
+  `ArchitectureTest` enforces this. Never relax it.
+- Controllers parse, delegate and render. They hold no business rules.
+- All arithmetic is `BigDecimal` with an explicit `MathContext`. Never `double` or `float`,
+  in tests too. Compare with `compareTo`, never `equals` (`2.0` does not equal `2.00`).
+- Expected failures are named domain errors, never `null` or a bare `RuntimeException`.
+  A message names the operation, the value seen and what was expected.
+- Name each test for the rule it protects, with its ID: `br3_rejects_division_by_zero`.
+- Constructor injection only. No `System.out`. Comment only why; delete commented-out code.
+
+## API
+- Every error is RFC 9457 Problem Details (`application/problem+json`), with the stable
+  `type` URI from `docs/PRD.md`. Map domain errors in one `@RestControllerAdvice`.
+  Never put a stack trace or an exception class name in `detail`.
+- Validate request DTOs with `jakarta.validation`. Domain types validate in their constructors.
+- Version in the path: `/api/v1/...`. Adding a field or an operation is not breaking.
+- Serve the deployed version at `/actuator/info` (`springBoot { buildInfo() }`).
+  Expose only `health` and `info`.
+
+## Build (already set up: keep it working)
+- Every version lives in `gradle/libs.versions.toml`, exact. Renovate (`renovate.json`) bumps them.
+- Spotless (google-java-format) runs in `./run test` and in `.githooks/pre-commit`.
+  CI fails on `spotlessCheck`.
+- Error Prone findings are errors. Never suppress one without a reason on the same line.
+- JaCoCo XML feeds `sonar-project.properties`. Update its paths if you move code.
+- Tests: domain rules as plain JUnit 5 tests, controllers with `@WebMvcTest`,
+  one `@SpringBootTest` smoke test. No sleeps, no network, no real clock.
+
+## Never edit
+- An accepted ADR: supersede it with a new one. `gradle/wrapper/`: use `./gradlew wrapper`.
+````
+
+Why each part is there:
+
+- **Commands, with the example.** "`./run` calls `./gradlew <task>`" is the sentence my rules file lost, and its loss sent every React run the wrong way.
+- **"If you deviate, write an ADR first."** In all nine rules-file runs it produced an ADR, so every deviation from a default left a record someone can review.
+- **`/actuator/info` and `jakarta.validation`.** Followed 5/6 and 6/6 when they sat in `CLAUDE.md`, and 0/3 and 1/3 when they sat in a page the agent had open.
+- **Project facts:** the domain package, BR IDs in test names, the `compareTo` trap, the Problem Details types. A general constitution can't know these, and an agent can't guess them.
+- **"Build (already set up: keep it working)".** With a template doing the setup, the agent needs to know what's there and not to undo it, not how to build it.
+
+Left out, because a stateless calculator has none of these: DDD, repositories, the outbox, pagination, idempotency keys, Postgres and Testcontainers, HATEOAS, React, Electron. They stay in the constitution and load for the projects that need them.
+
+This exact file is untested. It's the round 4 rules file narrowed to one project, with the two fixes the runs showed it needed.
+
+## Example: a page that didn't work
+
+This is `technologies/spring-boot-api.md` from the constitution, 461 words. Every full-constitution run on the Java task opened it:
+
+````markdown
+# Spring Boot — API Layer
+
+REST conventions for Spring Boot services. The contract comes first: write `openapi.yaml`, generate the interfaces, implement them — `type-contracts.md`.
+
+## Resources and methods
+Nouns, never verbs: `GET /users`, not `GET /getAllUsers`.
+
+| Method | Semantics |
+|---|---|
+| `GET` | Safe and idempotent. No side effects, ever. |
+| `POST` | Creates under a collection. **Not** idempotent — see below. |
+| `PUT` | Full replacement. Omitted fields are cleared. |
+| `PATCH` | Partial update. Only the supplied fields change. |
+| `DELETE` | Idempotent. Repeat calls end in the same state. |
+
+## HATEOAS
+Responses carry `_links` telling the client what it may do next, given **the resource's state and the caller's permissions**. If the user may not cancel, there is no `cancel` link — absence is the authorisation signal.
+
+```json
+{ "id": "123", "status": "PENDING",
+  "_links": { "self": { "href": "/orders/123" },
+              "cancel": { "href": "/orders/123/cancel" } } }
+```
+
+- **Feature flags are links.** The backend evaluates the flag and injects the link; the client renders on link presence and never evaluates a flag itself. One source of truth, and no flag logic shipped to the browser.
+- Build links with Spring HATEOAS (`EntityModel`, `linkTo`), never by string-concatenating URLs.
+
+## Errors
+**RFC 9457 Problem Details** (which obsoletes RFC 7807), media type `application/problem+json`, for every error response:
+
+```json
+{ "type": "https://api.example.com/errors/out-of-stock", "title": "Out of Stock",
+  "status": 409, "detail": "Item 456 is no longer available." }
+```
+
+- Map domain errors to problem types in a `@RestControllerAdvice` at the adapter — never let a persistence or framework exception reach the client.
+- Never expose stack traces, SQL, or internal identifiers in `detail`.
+- `type` is a stable URI. Clients branch on it, so treat it as part of the contract.
+
+## Rules for agents
+- Validate request DTOs at the boundary with `jakarta.validation`. Domain types validate in their own constructors — never annotate domain classes with transport concerns.
+- **Never return an unbounded collection.** Paginate with `?page=&size=&sort=-createdAt`, cap `size`, and return total items and pages in the payload.
+- URI-version breaking changes (`/api/v1/...`). Adding a field or endpoint is not breaking and needs no bump.
+- **Idempotency keys on unsafe POSTs** (payments, orders): client sends `Idempotency-Key: <uuid>`; the server stores key → response, replays the stored response on repeat, and returns `409` while the first is still in flight. The key belongs to the user's *intent*, so it is generated once and reused across retries — `../patterns/outbox-and-idempotency.md`.
+- Expose the deployed version at `/actuator/info`.
+
+## Smells
+`GET /getOrders`, a `cancel` link the caller is not allowed to use, feature-flag evaluation in the frontend, a bespoke `{"error": "..."}` shape, a stack trace in a response, an unpaginated list endpoint, a retried payment charging twice.
+````
+
+Two of its lines changed behaviour when they sat in `CLAUDE.md`: "Validate request DTOs at the boundary with `jakarta.validation`" and "Expose the deployed version at `/actuator/info`". In the runs that read this page, they were followed 1/3 and 0/3. The rules file used the same sentences, and they were followed 6/6 and 5/6.
+
+So here the wording wasn't the problem: the words were identical. What differed was where they sat:
+
+- **Buried.** The `/actuator/info` line is the last bullet of the fifth section, on one of the 21–24 pages each run read.
+- **Surrounded by things that don't apply.** A table of HTTP methods the model knows from training. HATEOAS and feature flags as links, which a calculator doesn't need. Idempotency keys for payments. The agent has to sort what binds it from what doesn't, and it skimmed past the one line that did.
+- **Written for two readers at once.** The rationale and the smells are for a person deciding *whether* to follow the rule. The agent only needs the rule.
+
+None of this makes it a bad page for a person: it explains its choices and names the smells. It's a bad *interface* for an agent. In the layered version:
+- The methods table goes, because the model already knows it.
+- HATEOAS becomes a one-line condition, loaded only for projects that use it.
+- Problem Details becomes one line in the API section.
+- "Rules for agents" moves into the per-stack rules file.
+- The smells stay on the page, or become checks.
+
+## What this doesn't tell me yet
 
 - **The general principles.** No check measured SOLID, DRY, SRP or small functions, and a three-operation calculator barely exercises them. Testing them needs an ablation: the rules file with and without those lines, on a task built to tempt duplication, inheritance and cross-layer shortcuts, scored by duplication and structure metrics plus a blind review.
 - **Hard problems.** Every run passed every check, so correctness never differed. Whether the patterns and design guidance pay off needs a task where agents actually fail.

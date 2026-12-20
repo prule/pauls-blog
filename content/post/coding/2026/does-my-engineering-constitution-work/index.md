@@ -2,7 +2,7 @@
 title: "Does My Engineering Constitution Work? I Ran Evals to Find Out"
 date: 2026-12-13T21:30:00+11:00
 publishDate: 2026-12-13
-draft: true
+draft: false
 layout: "post"
 tags: ["claude code", "evals", "agents", "constitution", "claude.md", "math-api"]
 categories: ["code"]

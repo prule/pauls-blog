@@ -2,7 +2,7 @@
 title: "Keep Your macOS Quick Actions in Git"
 date: 2026-12-13T19:10:00+11:00
 publishDate: 2026-12-13
-draft: true
+draft: false
 layout: "post"
 tags: ["macos", "automator", "quick-actions", "homebrew", "shellcheck", "bash"]
 categories: ["coding"]

@@ -1,8 +1,8 @@
 ---
 title: "Tests Couldn't Tell My Processes Apart. Code Review Could"
-date: 2026-12-21T22:30:00+11:00
+date: 2026-12-21T22:20:00+11:00
 publishDate: 2026-12-21
-draft: true
+draft: false
 layout: "post"
 tags: ["agents", "claude-code", "evals", "code-review", "claude.md", "process", "ai-assisted-coding"]
 categories: ["coding"]

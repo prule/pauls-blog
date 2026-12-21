@@ -74,6 +74,10 @@ timezone = 'Australia/Sydney'
     name = "Presentations"
     url = "/page/presentations"
     weight = 8
+[[menu.main]]
+    name = "Case Studies"
+    url = "/page/achievements"
+    weight = 9
 
 [params]
   description = "Practical software development: Java, Kotlin, AI-assisted engineering, and clean code."

@@ -28,7 +28,7 @@ That's one build of each. It's a signal, not a result. The caveats are at the en
 
 My earlier experiments built [math-api]( {{< ref "post/coding/2026/math-api-experiments-summary/" >}} ), a small calculator API, many times. Every build passed 100% of its hidden tests, whatever the process. You can't rank processes with a test that everything passes.
 
-So I wrote the documents for something harder: a configurable star schema library in Kotlin, with a REST service on top. You describe Dimensions, Facts and Measures in YAML or JSON. You import folders of CSV files into PostgreSQL. Then you ask questions like "revenue by month by store", including stock balances and calculated Metrics. Before any code, it had:
+So I started something harder: a configurable star schema library in Kotlin, with a REST service on top. You describe Dimensions, Facts and Measures in YAML or JSON. You import folders of CSV files into PostgreSQL. Then you ask questions like "revenue by month by store", including stock balances and calculated Metrics. Claude drafted the documents and I made the decisions. Before any code, it had:
 
 - a short PRD, with no technology in it;
 - a domain model with 27 numbered business rules, most with a worked answer;
@@ -49,16 +49,16 @@ flowchart LR
   R1 & R2 --> V[Every finding checked<br/>on the running service]
 {{< /mermaid >}}
 
-- **Headless Claude Code** (`claude -p`, Opus) in a clean environment. Only the project's own settings load. Workspaces live outside my home folder, because Claude Code also reads `CLAUDE.md` from parent folders. I found that the hard way when a "no process" build quoted my personal instructions back at me.
+- **Headless Claude Code** (`claude -p`, Opus) in a clean environment. Only the project's own settings load. Workspaces live outside my home folder, because Claude Code also reads `CLAUDE.md` from parent folders. That was found the hard way, when a "no process" build quoted my personal instructions back.
 - **One fresh session per backlog item.** Each one continues the repo the last one left.
-- **A hidden black-box suite**: 95 checks over the REST API, run after every item, with a throwaway PostgreSQL each time. I proved it against a reference service and 39 deliberate faults, such as averaging averages or sorting months by name. Each fault is caught.
+- **A hidden black-box suite**: 95 checks over the REST API, run after every item, with a throwaway PostgreSQL each time. Claude wrote it and proved it against a reference service and 39 deliberate faults, such as averaging averages or sorting months by name. Each fault is caught.
 - **Each build's code is kept on a permanent branch**, so any two builds can be compared.
 
 ## The tests passed everything
 
-The no-process build passed all 95 checks after every item. It had only the documents and a `CLAUDE.md` listing them. My guess is that the preparation did the work: numbered rules with worked answers leave little to guess. That guess isn't tested yet.
+The no-process build passed all 95 checks after every item. It had only the documents and a `CLAUDE.md` listing them. The likely reason is the preparation: numbered rules with worked answers leave little to guess. That guess isn't tested yet.
 
-Then I reviewed its code myself, and tried each suspicion against the running service. It had serious faults that the suite never touched:
+Then Claude, in the session that wrote the documents and the tests, reviewed the code and tried each suspicion against the running service. It had serious faults that the suite never touched:
 
 - 9 of 10 new Schemas saved at the same time failed with a `500`.
 - A 1-million-row file (33 MB) ran out of memory with 512 MB, and the Import stayed "running" until a restart.
@@ -93,11 +93,11 @@ The reviews cost about $6 and take under 10 minutes for the whole build.
 |---|---|---|
 | Claude Code | 16 | 6 |
 | Matt Pocock | 25, 12 of them style | 1 |
-| My own review | 13 | 7 |
+| Claude, in that session (not independent) | 13 | 7 |
 
 The two reviewers barely overlapped. Claude Code's review mostly found bugs. Matt Pocock's compared the code with the documents, and it alone saw that a partial Import after a Schema change hides the data.
 
-Claude Code's review also found two serious faults that I'd missed. A Query that names only the date Dimension could use the wrong date Role. And a link swapped into the import folder after an Import was requested let it read files from outside the folder. In total, that build had 9 serious faults that every test missed.
+Claude Code's review also found two serious faults that the session's own review had missed. A Query that names only the date Dimension could use the wrong date Role. And a link swapped into the import folder after an Import was requested let it read files from outside the folder. In total, that build had 9 serious faults that every test missed.
 
 ## The short process
 
@@ -119,7 +119,7 @@ The second build got the same documents, plus this in `CLAUDE.md`:
 6. **Finish.** The build and every test pass. Commit in small steps, as Conventional Commits. Your final message says what you decided and what you did not check.
 ```
 
-It fixed 6 of the first build's 9 serious faults. I checked each one on the running service, the same way as before:
+It fixed 6 of the first build's 9 serious faults. Each one was checked on the running service, the same way as before:
 
 | Fault in the first build | With the short process |
 |---|---|
@@ -135,7 +135,7 @@ The reviewers found 2 serious faults:
 - **The wrong date Role again** (Matt Pocock's review this time, not Claude Code's). Grouping by month answered March for an order that shipped in April.
 - **Facts linked above the lowest Level import 32 times slower** (Claude Code's review). 320,000 rows took 135 s, against 4 s for the same rows linked by key. The time grows with the rows, so a gigabyte, which the PRD asks for, would take hours.
 
-So it still fails review first time. But the gap from 7 to 2 is bigger than I expected from about 20 lines of text.
+So it still fails review first time. But 7 to 2 is a big gap for about 20 lines of text.
 
 ## What the reviewers miss
 
@@ -147,14 +147,14 @@ Two of the first build's faults are still in the second, and **neither reviewer 
 Matt Pocock's review even lists the rule behind the first one as "checked and correct". Both faults depend on decisions the documents leave open, which may be why they slip through. Either way, a build with no findings isn't proven free of faults. Two reviewers that don't overlap catch far more than either alone, and they still don't catch everything.
 
 {{< notice type="warning" >}}
-**A cut-off session looks like a finished one.** When Claude Code hits its usage limit in headless mode, the session still ends with `"subtype": "success"`. Only the result text says what happened. My harness counted a half-finished build as valid. It also published a "review" that said only "You've hit your limit". If you run evals with `claude -p`, check the result text, not just the subtype.
+**A cut-off session looks like a finished one.** When Claude Code hits its usage limit in headless mode, the session still ends with `"subtype": "success"`. Only the result text says what happened. The harness counted a half-finished build as valid. It also published a "review" that said only "You've hit your limit". If you run evals with `claude -p`, check the result text, not just the subtype.
 {{< /notice >}}
 
 ## Why this may be weaker than it looks
 
-- **One build of each.** The gap could be luck. And I don't yet know how much a reviewer varies on the same code. If the same build gets 7 serious faults one time and 4 the next, a small gap between processes means nothing.
-- **I wrote the process after seeing the first review.** "Two requests at the same time" and "the data sizes the PRD expects" point straight at the first build's faults. A fair version would have been written first.
-- **The person judging the findings knows which build is which.** That's me, with Claude, in the same session that wrote the process.
+- **One build of each.** The gap could be luck. And nobody knows yet how much a reviewer varies on the same code. If the same build gets 7 serious faults one time and 4 the next, a small gap between processes means nothing.
+- **Claude wrote the process after seeing the first review.** "Two requests at the same time" and "the data sizes the PRD expects" point straight at the first build's faults. A fair version would have been written first.
+- **Whoever judges the findings knows which build is which.** Here that's Claude, in the same session that wrote the process.
 - **Re-checking the first build's faults favours the second build.** Faults new to the second build are found only if a reviewer reports them.
 - **"First time" here means the whole build, reviewed once at the end.** In day-to-day work it would mean after each item.
 

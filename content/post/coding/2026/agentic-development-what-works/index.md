@@ -2,7 +2,7 @@
 title: "Agentic Development: What I Think Works"
 date: 2026-12-20T13:30:00+11:00
 publishDate: 2026-12-20
-draft: true
+draft: false
 layout: "post"
 tags: ["agents", "claude-code", "ai-assisted-coding", "evals", "static-analysis", "code-review", "claude.md", "process"]
 categories: ["coding"]
@@ -220,7 +220,7 @@ The domain doc stated the right rule, `-1000 ≤ scale() ≤ 1000`, every time. 
 
 Rules, scripts, templates and prompts are all guesses until you measure them. An eval is a small experiment: the same task, one thing changed, several runs, scored the same way.
 
-Mine ran headless Claude Code against a real backlog item and scored each result with tests the agent never saw. Here's one guess it corrected. I'd turned my constitution into one-line summaries and expected that to be enough. It wasn't: Renovate, Sonar and git hooks went from 3/3 runs to 0/3. I rewrote four lines to name files instead of categories, about 120 extra words, and all of them came back.
+Mine ran headless Claude Code against a real backlog item and scored each result with tests the agent never saw. Here's one guess it corrected. The guess was that one-line summaries of my constitution would be enough. They weren't: Renovate, Sonar and git hooks went from 3/3 runs to 0/3. Rewriting four of those lines to name files instead of categories, about 120 extra words, brought all of them back.
 
 You can use the same loop on any part of the system:
 

@@ -1,8 +1,8 @@
 ---
 title: "What I've Learnt About Building Software With AI"
-date: 2026-12-29T21:00:00+11:00
+date: 2026-12-29T22:34:00+11:00
 publishDate: 2026-12-29
-draft: true
+draft: false
 layout: "post"
 tags: ["agents", "claude-code", "ai-assisted-coding", "openspec", "static-analysis", "code-review", "retrospectives", "process"]
 categories: ["coding"]
@@ -183,3 +183,5 @@ Not equally. The rules experiment is 42 runs, three per version, on small projec
 6. **When something goes wrong twice, change the system.**
 
 None of this is new. Clean code, fast tests, small changes, reviews and retros were good practice long before agents. The difference is that an agent works quickly and copies what it finds, so good habits and bad ones both spread faster.
+
+So don't jump straight into a big, complex process. Start small, with one check or one rule that fixes a problem you actually have, and grow it from there. Keep checking that it's working for you and not against you. If a step slows you down and catches nothing, take it out. Then go round again.

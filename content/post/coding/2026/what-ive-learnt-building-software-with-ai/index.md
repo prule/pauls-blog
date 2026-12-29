@@ -139,6 +139,15 @@ Nothing read the retros, so nothing improved. What I do now:
 
 After that review, the recurring recommendations went into the standards, the config and the pipeline itself. I haven't measured how much less they come back.
 
+That one-off is now [a skill](https://github.com/prule/project-setup/blob/main/skills/vssw-improve-process/SKILL.md). Claude reads the retros and reviews, groups the findings by cause, and checks whether a rule already covers each one. Then it proposes exact edits to the rules, the checks or the process, and I choose which to adopt.
+
+The first trial read 24 retros from my strength training app and suggested four changes. I adopted all of them. Two stood out:
+
+- **Remove a step.** One of the three review steps had found nothing in the 15 items where it ran, so it's gone from that project. In another project the same step finds real problems, so it stays there.
+- **Move a rule that was being ignored.** Review found a missing test in 14 of 17 items, although a rule already said to cover the edge cases. A second rule wouldn't have helped. Now the plan has to list the cases before any code is written.
+
+It's too early to say whether they work. Each change is recorded with what to look for, and the next review checks.
+
 ## Audit the project, not just the code
 
 Everything above depends on the project being set up properly, and setup drifts. So I have [a skill that audits a repo](https://github.com/prule/project-setup/blob/main/skills/vssw-audit-project-compliance/SKILL.md) against the engineering rules. It reads each rule, checks it, and writes a report: met, deliberately different, or missing, with the worst gaps first and a fix for each.

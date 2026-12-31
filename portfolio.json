@@ -1,0 +1,10 @@
+{
+  "name": "Paul's Blog",
+  "description": "Notes, experiments and write-ups on the software I build and the problems I solve along the way.",
+  "url": "https://prule.github.io/pauls-blog/",
+  "github": "https://github.com/prule/pauls-blog",
+  "screenshot": "screenshots/pauls-blog.webp",
+  "screenshotAlt": "Paul's Blog screenshot",
+  "featured": true,
+  "order": 3
+}

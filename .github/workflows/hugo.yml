@@ -34,7 +34,7 @@ jobs:
       # The one Hugo pin: Renovate bumps it (renovate.json), and the devvm
       # installs the same version for the local preview.
       # renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.*)$
-      HUGO_VERSION: 0.170.1
+      HUGO_VERSION: 0.173.2
     steps:
       - name: Checkout
         uses: actions/checkout@v7

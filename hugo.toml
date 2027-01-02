@@ -1,5 +1,6 @@
 baseURL = 'https://prule.github.io/pauls-blog/'
 canonifyURLs = true
+enableGitInfo = true
 locale = 'en-us'
 title = 'Pauls Blog'
 theme = 'hugo-simple-beauty'
@@ -7,7 +8,7 @@ timezone = 'Australia/Sydney'
 
 [security]
   [security.exec]
-    allow = ['^asciidoctor$']
+    allow = ['^asciidoctor$', '^git$']
 
 [markup]
   [markup.goldmark.renderer]
@@ -80,6 +81,7 @@ timezone = 'Australia/Sydney'
     weight = 9
 
 [params]
+  author = "Paul Rule"
   description = "Practical software development: Java, Kotlin, AI-assisted engineering, and clean code."
   slogan = "Programming is life"
   sidebar_avatar = "/images/profile.webp"
@@ -98,6 +100,15 @@ timezone = 'Australia/Sydney'
   changefreq = "weekly"
   priority = 0.5
   filename = "sitemap.xml"
+
+[outputFormats.LLMS]
+  mediaType = "text/plain"
+  baseName = "llms"
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "LLMS"]
 
 [services]
   [services.googleAnalytics]

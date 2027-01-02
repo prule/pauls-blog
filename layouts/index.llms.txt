@@ -1,0 +1,46 @@
+# {{ .Site.Title }}
+
+> {{ .Site.Params.description }}
+
+Author: {{ .Site.Params.author | default .Site.Title }}
+Site: {{ .Site.BaseURL }}
+RSS: {{ "index.xml" | absURL }}
+Sitemap: {{ "sitemap.xml" | absURL }}
+{{- with .Site.Params.github }}
+GitHub: {{ . }}
+{{- end }}
+{{- with .Site.Params.linkedin }}
+LinkedIn: {{ . }}
+{{- end }}
+{{- with .Site.Params.portfolio }}
+Portfolio: {{ . }}
+{{- end }}
+
+## Key Pages
+{{ range .Site.Menus.main }}
+{{- if and (ne .URL "/") (ne .URL "/categories") (ne .URL "/tags") }}
+- [{{ .Name }}]({{ strings.TrimPrefix "/" .URL | absURL }})
+{{- end }}
+{{- end }}
+
+## Software Engineering Notes
+{{ range .Site.RegularPages.ByTitle -}}
+{{- if strings.Contains .RelPermalink "/page/software/" }}
+- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . | plainify | chomp }}{{ end }}
+{{- end }}
+{{- end }}
+
+## Coding Posts
+{{ $posts := where .Site.RegularPages "Section" "post" -}}
+{{- range $posts.ByDate.Reverse -}}
+{{- if strings.Contains .RelPermalink "/post/coding/" }}
+- [{{ .Title }}]({{ .Permalink }}) ({{ .Date.Format "2006-01-02" }}){{ with .Description }}: {{ . | plainify | chomp }}{{ end }}
+{{- end }}
+{{- end }}
+
+## Other Posts
+{{ range $posts.ByDate.Reverse -}}
+{{- if not (strings.Contains .RelPermalink "/post/coding/") }}
+- [{{ .Title }}]({{ .Permalink }}) ({{ .Date.Format "2006-01-02" }}){{ with .Description }}: {{ . | plainify | chomp }}{{ end }}
+{{- end }}
+{{- end }}
